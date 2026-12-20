@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Space Mission</title>
+<meta name="description" content="A rocket and asteroid math game for young kids: blast the asteroid with the right answer. Number hunts, counting dots, adding, taking away, countdowns and skip counting, biggest and smallest, patterns and shapes. Questions are read aloud.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Space Mission">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b1033">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{--space:#0b1033;--deep:#141a4a;--card:#1b2360;--ink:#fff;--soft:#b9c2ff;--pink:#e5386d;--orange:#ff8a2a;--gold:#ffd23f;--green:#3fbf73;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--space);color:var(--ink);font:17px/1.4 ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:4px solid var(--gold);outline-offset:3px}
+.spr{display:block;width:100%;height:auto;overflow:visible}
+[hidden]{display:none!important}
+
+/* ---------- home ---------- */
+#home{min-height:100dvh;padding-bottom:env(safe-area-inset-bottom)}
+.hero{position:relative;overflow:hidden;padding:calc(20px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) 22px calc(20px + env(safe-area-inset-left));background:var(--space)}
+.sky{position:absolute;inset:0;pointer-events:none}
+.sky i{position:absolute;border-radius:50%;background:#fff}
+.bigp{position:absolute;right:-60px;top:-50px;width:clamp(170px,30vw,250px);opacity:.95}
+.hero h1{position:relative;margin:0;font-size:clamp(32px,8vw,52px);line-height:1.05;font-weight:900;max-width:12em}
+.hero p{position:relative;margin:8px 0 0;font-size:18px;font-weight:700;color:var(--soft)}
+.journey{position:relative;z-index:1;height:96px;margin:18px auto 0;max-width:1240px}
+.track{position:absolute;left:0;right:0;top:56px;border-top:4px dashed #ffffff40}
+.stop{position:absolute;top:38px;width:40px;margin-left:-20px}
+.stop.off{filter:grayscale(.85) brightness(.6)}
+.ship{position:absolute;top:0;width:52px;margin-left:-26px;transition:left 1.4s ease}
+.ship svg{transform:rotate(90deg)}
+.stats{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:6px 16px 14px;max-width:1240px;margin:0 auto}
+.count{display:flex;align-items:center;gap:8px;font-size:30px;font-weight:900}
+.count svg{width:42px}
+.pill{border:0;background:#fff;color:var(--space);border-radius:99px;padding:10px 20px;min-height:52px;font-weight:900;font-size:18px;box-shadow:0 5px 0 #7d86c9;display:flex;align-items:center;gap:8px}
+.pill svg{width:30px}
+.games{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;padding:0 16px 18px;max-width:1240px;margin:0 auto}
+.tile{border:0;border-radius:26px;padding:14px 10px 12px;background:var(--c);box-shadow:0 6px 0 #00000066;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-weight:900;font-size:19px;line-height:1.1;min-height:170px}
+.tile svg.spr{width:80px}
+.tile small{font-weight:700;font-size:13px;color:#dfe3ff}
+.tile:active{transform:translateY(4px);box-shadow:0 2px 0 #00000066}
+.lv{display:flex;gap:5px}.lv i{width:11px;height:11px;border-radius:50%;background:#ffffff38}.lv i.on{background:#fff}
+.foot{text-align:center;padding:4px 16px 26px}
+.link{background:none;border:0;text-decoration:underline;font-weight:800;min-height:44px;padding:0 12px;font-size:16px;color:var(--soft)}
+
+/* ---------- play ---------- */
+#play{position:fixed;inset:0;background:var(--space);overflow:hidden}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#hud{position:absolute;left:0;right:0;top:0;padding:calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 0 calc(10px + env(safe-area-inset-left));pointer-events:none;z-index:2}
+#hud>*{pointer-events:auto}
+.hrow{display:flex;align-items:center;gap:10px}
+.ibtn{width:54px;height:54px;flex:none;border-radius:18px;border:0;background:#ffffff1f;display:grid;place-items:center;color:#fff}
+.ibtn svg{width:30px;height:30px}
+.dots{flex:1;display:flex;justify-content:center;gap:8px;pointer-events:none}
+.dots i{width:20px;height:20px;border-radius:50%;background:#ffffff2e}
+.dots i.cur{background:#fff;box-shadow:0 0 0 3px var(--pink)}
+.dots i.star{background:var(--gold)}
+.dots i.done{background:#7d86c9}
+.card{margin:8px auto 0;max-width:640px;background:#0b1033d9;border:2px solid #ffffff26;border-radius:22px;padding:10px 14px;text-align:center;pointer-events:none}
+#prompt{margin:0;font-size:clamp(26px,6.4vw,40px);font-weight:900;line-height:1.1}
+#panel:empty{display:none}
+#panel{margin-top:8px;display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px;font-size:26px;font-weight:900}
+.dgrp{display:grid;grid-template-columns:repeat(5,auto);gap:4px}
+.dgrp i{width:clamp(14px,3.6vw,22px);aspect-ratio:1;border-radius:50%;background:var(--gold);position:relative}
+.dgrp i.x{background:#ffd23f55}
+.dgrp i.x::after{content:"";position:absolute;inset:-2px;background:linear-gradient(45deg,transparent 42%,var(--pink) 42% 58%,transparent 58%),linear-gradient(-45deg,transparent 42%,var(--pink) 42% 58%,transparent 58%)}
+.frame{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:#ffffff1a;border-radius:10px;padding:5px}
+.frame i{width:clamp(16px,4.4vw,26px);aspect-ratio:1;border-radius:6px;background:#ffffff1a;display:grid;place-items:center}
+.frame i.on::after{content:"";width:72%;aspect-ratio:1;border-radius:50%;background:var(--gold)}
+.slot{min-width:46px;height:46px;padding:0 6px;border-radius:12px;background:#ffffff1a;display:grid;place-items:center;font-size:24px}
+.slot.next{background:#fff;color:var(--space);box-shadow:0 0 0 3px var(--gold)}
+.slot.done{background:var(--green)}
+.tok{width:clamp(34px,8vw,48px)}
+.qm{display:inline-grid;place-items:center;width:clamp(34px,8vw,48px);aspect-ratio:1;border:3px dashed var(--gold);border-radius:12px;color:var(--gold);font-size:24px}
+
+/* ---------- modals ---------- */
+.modal{position:fixed;inset:0;background:#050820c4;display:grid;place-items:center;padding:16px;z-index:10}
+.sheet{background:#fff;color:#141a4a;border-radius:30px;padding:24px 20px;width:min(100%,560px);max-height:calc(100dvh - 32px);overflow:auto;text-align:center;box-shadow:0 12px 40px #0008}
+.sheet h2{margin:0 0 8px;font-size:clamp(28px,7vw,40px);line-height:1.1;font-weight:900}
+.sheet p{margin:8px 0}
+.row{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:16px}
+.btn{border:0;border-radius:20px;min-height:58px;padding:0 26px;font-size:21px;font-weight:900;background:#eef0ff;color:#141a4a;box-shadow:0 5px 0 #c3c8ef;display:flex;align-items:center;gap:8px}
+.btn svg{width:26px}
+.btn.main{background:var(--pink);color:#fff;box-shadow:0 5px 0 #a8204a}
+.sheet .link{color:#5a5f8a}
+.endstars{display:flex;justify-content:center;gap:6px;margin:10px 0}
+.endstars svg{width:clamp(40px,12vw,64px)}
+.endstars .off{filter:grayscale(1);opacity:.3}
+.newstk{display:flex;align-items:center;gap:14px;text-align:left;background:#eef0ff;border-radius:20px;padding:12px 14px;margin-top:12px}
+.newstk svg{width:72px;flex:none}
+.newstk b{display:block;font-size:19px}
+.stk{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;margin-top:12px}
+.stk button{border:0;background:#141a4a;color:#fff;border-radius:18px;padding:10px 8px 8px;font-size:13px;font-weight:800;display:flex;flex-direction:column;align-items:center;gap:4px;line-height:1.1}
+.stk svg{width:60px}
+.stk .locked svg{filter:grayscale(1);opacity:.3}
+#fact{min-height:3em;font-size:18px;font-weight:700}
+.set{text-align:left;display:grid;gap:12px;margin-top:10px}
+.set label{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:800}
+.set input[type=text]{font:inherit;font-size:18px;padding:10px 12px;border-radius:12px;border:2px solid #c3c8ef;width:12em;-webkit-user-select:text;user-select:text}
+.set input[type=checkbox]{width:28px;height:28px;accent-color:var(--pink)}
+.lvrow{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:700}
+.lvrow div{display:flex;align-items:center;gap:8px}
+.lvrow button{width:44px;height:44px;border-radius:12px;border:0;background:#eef0ff;font-size:24px;font-weight:900;color:#141a4a}
+.note{font-size:14px;text-align:left;background:#eef0ff;border-radius:14px;padding:10px 12px}
+
+@media (orientation:landscape) and (max-height:520px){
+  .hrow{justify-content:space-between;position:absolute;left:calc(10px + env(safe-area-inset-left));right:calc(10px + env(safe-area-inset-right));top:8px}
+  .dots{display:none}
+  .card{margin:0 70px;padding:6px 12px}
+  #prompt{font-size:24px}
+  #panel{margin-top:4px}
+}
+@media (min-width:700px){.games{grid-template-columns:repeat(4,minmax(0,1fr))}.tile{min-height:196px}.tile svg.spr{width:96px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+  <clipPath id="cp"><circle cx="50" cy="50" r="40"/></clipPath>
+  <symbol id="p-earth" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="#3a8bff"/><g clip-path="url(#cp)" fill="#3fbf73"><path d="M18 30 Q30 18 44 26 Q50 40 38 46 Q30 58 20 50Z"/><path d="M58 52 Q72 46 80 58 Q78 74 64 80 Q56 68 58 52Z"/><path d="M60 16 Q70 20 66 28 Q58 26 60 16Z"/></g><circle cx="50" cy="50" r="40" fill="none" stroke="#ffffff55" stroke-width="3"/></symbol>
+  <symbol id="p-moon" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="#c9c9d4"/><g fill="#9a9aab"><circle cx="36" cy="38" r="9"/><circle cx="62" cy="60" r="12"/><circle cx="64" cy="32" r="5"/><circle cx="36" cy="66" r="6"/></g></symbol>
+  <symbol id="p-mars" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="#e0673a"/><g clip-path="url(#cp)" fill="#b8452a"><ellipse cx="34" cy="40" rx="14" ry="7"/><ellipse cx="64" cy="64" rx="16" ry="6"/><ellipse cx="70" cy="34" rx="6" ry="4"/></g><ellipse cx="50" cy="13" rx="10" ry="4" fill="#fff"/></symbol>
+  <symbol id="p-jupiter" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="#e3b98a"/><g clip-path="url(#cp)"><rect x="0" y="26" width="100" height="8" fill="#b8865a"/><rect x="0" y="44" width="100" height="6" fill="#c99a6c"/><rect x="0" y="60" width="100" height="9" fill="#b8865a"/><ellipse cx="62" cy="64" rx="10" ry="6" fill="#d4573a"/></g></symbol>
+  <symbol id="p-saturn" viewBox="0 0 100 100"><ellipse cx="50" cy="52" rx="48" ry="13" fill="none" stroke="#c9a85a" stroke-width="6" transform="rotate(-16 50 52)"/><circle cx="50" cy="50" r="30" fill="#ecd08a"/><g clip-path="url(#cp)"><rect x="0" y="40" width="100" height="5" fill="#d9b86a"/><rect x="0" y="54" width="100" height="5" fill="#d9b86a"/></g><path d="M8 64 A48 13 -16 0 0 92 40" fill="none" stroke="#c9a85a" stroke-width="6" transform="rotate(0)"/></symbol>
+  <symbol id="p-uranus" viewBox="0 0 100 100"><ellipse cx="50" cy="50" rx="12" ry="46" fill="none" stroke="#bff3ee" stroke-width="3" opacity=".7"/><circle cx="50" cy="50" r="36" fill="#9be8e0"/><circle cx="40" cy="40" r="10" fill="#c4f4ef"/></symbol>
+  <symbol id="p-neptune" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="#4a74e8"/><g clip-path="url(#cp)"><rect x="0" y="34" width="100" height="5" fill="#3a5fd0"/><rect x="0" y="62" width="100" height="4" fill="#3a5fd0"/><ellipse cx="38" cy="50" rx="9" ry="5" fill="#2a3fa0"/></g></symbol>
+  <symbol id="p-sun" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="#ffb627" stroke-width="10" stroke-dasharray="8 9.27"/><circle cx="50" cy="50" r="32" fill="#ffd23f"/></symbol>
+  <symbol id="p-comet" viewBox="0 0 100 100"><path d="M70 30 L10 86 L22 70 L6 78 L60 22Z" fill="#9fe3f0" opacity=".55"/><path d="M72 32 L26 80 L58 26Z" fill="#dff8ff" opacity=".7"/><circle cx="70" cy="30" r="16" fill="#e8fbff"/><circle cx="74" cy="26" r="5" fill="#bfeefa"/></symbol>
+  <symbol id="p-ufo" viewBox="0 0 100 100"><ellipse cx="50" cy="44" rx="20" ry="18" fill="#9fe3f0" opacity=".85"/><circle cx="50" cy="44" r="9" fill="#3fbf73"/><circle cx="46" cy="42" r="2" fill="#141a4a"/><circle cx="54" cy="42" r="2" fill="#141a4a"/><ellipse cx="50" cy="58" rx="44" ry="14" fill="#b48be8"/><ellipse cx="50" cy="54" rx="30" ry="6" fill="#d4bbf5"/><g fill="#ffd23f"><circle cx="22" cy="60" r="4"/><circle cx="40" cy="65" r="4"/><circle cx="60" cy="65" r="4"/><circle cx="78" cy="60" r="4"/></g></symbol>
+  <symbol id="p-astro" viewBox="0 0 100 100"><rect x="30" y="52" width="40" height="34" rx="12" fill="#f4f4f8"/><rect x="18" y="56" width="14" height="24" rx="7" fill="#e6e6ee"/><rect x="68" y="56" width="14" height="24" rx="7" fill="#e6e6ee"/><rect x="42" y="62" width="16" height="10" rx="3" fill="#e5386d"/><circle cx="50" cy="34" r="24" fill="#f4f4f8"/><rect x="34" y="24" width="32" height="20" rx="10" fill="#2a3fa0"/><path d="M40 30 q6 -4 12 0" stroke="#9fe3f0" stroke-width="3" fill="none" stroke-linecap="round"/></symbol>
+  <symbol id="p-rocket" viewBox="0 0 100 100"><path d="M36 60 L22 82 L36 78Z M64 60 L78 82 L64 78Z" fill="#e5386d"/><path d="M42 80 L58 80 L50 98Z" fill="#ffb02e"/><path d="M50 6 Q70 28 64 80 L36 80 Q30 28 50 6Z" fill="#f4f4f8"/><path d="M50 6 Q60 16 63 28 L37 28 Q40 16 50 6Z" fill="#e5386d"/><circle cx="50" cy="44" r="8" fill="#7fd4ff" stroke="#3a5a8a" stroke-width="3"/></symbol>
+  <symbol id="p-star" viewBox="0 0 100 100"><polygon points="50,6 61,37 94,37 67,57 78,90 50,70 22,90 33,57 6,37 39,37" fill="#ffd23f" stroke="#e8a92a" stroke-width="3" stroke-linejoin="round"/></symbol>
+  <symbol id="p-stars" viewBox="0 0 100 100"><polygon points="34,14 39,30 56,30 42,40 47,56 34,46 21,56 26,40 12,30 29,30" fill="#ffd23f"/><polygon points="72,46 76,58 89,58 79,66 82,78 72,70 62,78 65,66 55,58 68,58" fill="#fff"/><circle cx="24" cy="78" r="4" fill="#fff"/><circle cx="82" cy="20" r="3" fill="#fff"/></symbol>
+  <symbol id="i-home" viewBox="0 0 100 100"><path d="M50 12 L92 48 H79 V88 H59 V66 H41 V88 H21 V48 H8Z" fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></symbol>
+  <symbol id="i-say" viewBox="0 0 100 100"><path d="M10 38 H30 L54 16 V84 L30 62 H10Z" fill="currentColor"/><path d="M66 34 Q78 50 66 66 M77 22 Q98 50 77 78" stroke="currentColor" stroke-width="8" fill="none" stroke-linecap="round"/></symbol>
+</defs>
+</svg>
+
+<main id="home">
+  <section class="hero">
+    <div class="sky" id="sky"></div>
+    <svg class="bigp spr" viewBox="0 0 100 100" aria-hidden="true"><use href="#p-saturn"/></svg>
+    <h1 id="title">Space Mission</h1>
+    <p id="hello">Blast asteroids to fly to Neptune!</p>
+    <div class="journey" id="journey"></div>
+  </section>
+  <div class="stats">
+    <div class="count"><svg class="spr" viewBox="0 0 100 100"><use href="#p-star"/></svg><span id="starN">0</span></div>
+    <button class="pill" id="stkBtn"><svg class="spr" viewBox="0 0 100 100"><use href="#p-astro"/></svg>Space facts</button>
+  </div>
+  <div class="games" id="games"></div>
+  <div class="foot"><button class="link" id="grownBtn">Grown-ups: press and hold</button></div>
+</main>
+
+<section id="play" hidden>
+  <canvas id="cv" aria-label="Space. Tap an asteroid to blast it."></canvas>
+  <div id="hud">
+    <div class="hrow">
+      <button class="ibtn" id="homeBtn" aria-label="Home"><svg viewBox="0 0 100 100"><use href="#i-home"/></svg></button>
+      <div class="dots" id="dots"></div>
+      <button class="ibtn" id="sayBtn" aria-label="Say it again"><svg viewBox="0 0 100 100"><use href="#i-say"/></svg></button>
+    </div>
+    <div class="card"><h2 id="prompt"></h2><div id="panel"></div></div>
+  </div>
+</section>
+
+<div id="sb" style="position:fixed;left:0;bottom:0;width:1px;height:env(safe-area-inset-bottom);pointer-events:none;visibility:hidden"></div>
+<div class="modal" id="modal" hidden><div class="sheet" id="sheet"></div></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const sym = id => `<svg class="spr" viewBox="0 0 100 100" aria-hidden="true"><use href="#p-${id}"/></svg>`;
+
+/* ---------- saved progress (this device only) ---------- */
+const KEY = 'spaceMission.v1';
+const state = { name: '', stars: 0, levels: {}, voice: true, sound: true };
+try { Object.assign(state, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+if (!state.name) { try { state.name = JSON.parse(localStorage.getItem('desertTrip.v1') || '{}').name || ''; } catch (e) {} }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+const who = () => state.name || 'Astronaut';
+
+/* ---------- sound + voice ---------- */
+let ac = null, noise = null;
+function actx() {
+  if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+  if (ac.state === 'suspended') ac.resume();
+  return ac;
+}
+function tone(f, t0, d, type = 'sine', vol = 0.16, f2) {
+  if (!state.sound) return;
+  const a = actx(); if (!a) return;
+  const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + t0;
+  o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+  o.connect(g).connect(a.destination); o.start(t); o.stop(t + d + 0.05);
+}
+function boom(big = 1) {
+  if (!state.sound) return;
+  const a = actx(); if (!a) return;
+  if (!noise) { const n = a.sampleRate * 0.6; noise = a.createBuffer(1, n, a.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2); }
+  const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+  s.buffer = noise; f.type = 'lowpass'; f.frequency.value = 700 + 500 * big; g.gain.value = 0.5 * big;
+  s.connect(f).connect(g).connect(a.destination); s.start();
+}
+const pew = () => tone(1100, 0, 0.16, 'square', 0.06, 260);
+const ding = () => { tone(880, 0, 0.16); tone(1320, 0.1, 0.3); };
+const shield = () => { tone(240, 0, 0.18, 'square', 0.08, 180); };
+const tick = () => tone(660, 0, 0.08, 'sine', 0.1);
+const fanfare = () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.13, 0.35, 'triangle', 0.15));
+
+const hasTTS = 'speechSynthesis' in window;
+let voice = null;
+function pickVoice() {
+  const vs = speechSynthesis.getVoices().filter(v => /^en[-_]US/i.test(v.lang));
+  voice = vs.find(v => /Samantha|Ava|Allison|Susan|Nicky/i.test(v.name)) || vs.find(v => v.localService) || vs[0] || null;
+}
+if (hasTTS) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function speak(text) {
+  if (!state.voice || !hasTTS || !text) return;
+  try {
+    const u = new SpeechSynthesisUtterance(text);
+    if (voice) u.voice = voice;
+    u.lang = 'en-US'; u.rate = 0.92; u.pitch = 1.1;
+    if (speechSynthesis.speaking || speechSynthesis.pending) { speechSynthesis.cancel(); setTimeout(() => speechSynthesis.speak(u), 60); }
+    else speechSynthesis.speak(u);
+  } catch (e) {}
+}
+const talkTime = t => Math.min(5200, 1000 + t.split(/\s+/).length * 330);
+let epoch = 0;
+const later = (fn, ms) => { const e = epoch; setTimeout(() => { if (e === epoch) fn(); }, ms); };
+const PRAISE = ['Great job!', 'Direct hit!', 'Awesome!', 'Boom! You got it!', 'Super blast!', 'Way to go!'];
+const praise = () => Math.random() < 0.25 ? `Nice flying, ${who()}!` : pick(PRAISE);
+
+/* ---------- shapes (panel = SVG, asteroids = canvas) ---------- */
+const COL = { blue: '#3a8bff', yellow: '#ffd23f', red: '#ff4b4b', green: '#3fbf73', pink: '#ff6fb5', orange: '#ff8a2a', white: '#f4f4f8' };
+const SAFE = ['blue', 'yellow', 'red'];
+const SIDES = { triangle: 3, square: 4, rectangle: 4, diamond: 4, pentagon: 5, hexagon: 6 };
+function shapePath(c, s, x, y, R) {
+  c.beginPath();
+  const reg = (n, r0 = -Math.PI / 2) => { for (let i = 0; i < n; i++) { const a = r0 + i * 2 * Math.PI / n; i ? c.lineTo(x + R * Math.cos(a), y + R * Math.sin(a)) : c.moveTo(x + R * Math.cos(a), y + R * Math.sin(a)); } };
+  if (s === 'circle') c.arc(x, y, R * 0.9, 0, Math.PI * 2);
+  else if (s === 'square') c.rect(x - R * 0.78, y - R * 0.78, R * 1.56, R * 1.56);
+  else if (s === 'rectangle') c.rect(x - R * 1.05, y - R * 0.6, R * 2.1, R * 1.2);
+  else if (s === 'triangle') { c.moveTo(x, y - R); c.lineTo(x + R * 0.98, y + R * 0.72); c.lineTo(x - R * 0.98, y + R * 0.72); }
+  else if (s === 'diamond') { c.moveTo(x, y - R); c.lineTo(x + R * 0.72, y); c.lineTo(x, y + R); c.lineTo(x - R * 0.72, y); }
+  else if (s === 'star') { for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? R * 0.45 : R; i ? c.lineTo(x + r * Math.cos(a), y + r * Math.sin(a)) : c.moveTo(x + r * Math.cos(a), y + r * Math.sin(a)); } }
+  else if (s === 'heart') { c.moveTo(x, y + R * 0.85); c.bezierCurveTo(x - R * 1.4, y + R * 0.05, x - R * 0.85, y - R * 1.05, x, y - R * 0.38); c.bezierCurveTo(x + R * 0.85, y - R * 1.05, x + R * 1.4, y + R * 0.05, x, y + R * 0.85); }
+  else if (s === 'oval') c.ellipse(x, y, R * 1.05, R * 0.62, 0, 0, Math.PI * 2);
+  else if (s === 'pentagon') reg(5);
+  else if (s === 'hexagon') reg(6);
+  c.closePath();
+}
+const SVGSHAPE = {
+  circle: '<circle cx="50" cy="50" r="42"/>', square: '<rect x="11" y="11" width="78" height="78" rx="4"/>',
+  rectangle: '<rect x="3" y="25" width="94" height="50" rx="4"/>', triangle: '<polygon points="50,7 95,89 5,89"/>',
+  star: '<polygon points="50,5 61,37 95,37 67,57 78,91 50,71 22,91 33,57 5,37 39,37"/>',
+  heart: '<path d="M50 90 C20 68 5 52 5 33 C5 18 17 8 30 8 C40 8 47 14 50 22 C53 14 60 8 70 8 C83 8 95 18 95 33 C95 52 80 68 50 90Z"/>',
+  diamond: '<polygon points="50,4 86,50 50,96 14,50"/>',
+};
+const tokSvg = t => `<svg class="tok" viewBox="0 0 100 100" aria-hidden="true"><g fill="${COL[t.c]}" stroke="#0006" stroke-width="4" stroke-linejoin="round">${SVGSHAPE[t.s]}</g></svg>`;
+const tokName = t => `${t.c} ${t.s}`;
+const tokKey = t => t.s + '-' + t.c;
+
+/* ---------- panel helpers ---------- */
+const dotsHtml = (n, x = 0) => `<span class="dgrp" style="grid-template-columns:repeat(${Math.min(5, Math.max(1, n))},auto)">${Array.from({ length: n }, (_, i) => `<i class="${i >= n - x ? 'x' : ''}"></i>`).join('')}</span>`;
+const framesHtml = n => Array.from({ length: Math.max(1, Math.ceil(n / 10)) }, (_, f) => `<span class="frame">${Array.from({ length: 10 }, (_, i) => `<i class="${f * 10 + i < n ? 'on' : ''}"></i>`).join('')}</span>`).join('');
+function near(ans, lo, hi, count, extra = []) {
+  const s = new Set([ans]);
+  for (const v of shuffle(extra)) if (s.size < count && v >= lo && v <= hi) s.add(v);
+  let g = 0;
+  while (s.size < count && g++ < 80) { const v = ans + pick([-2, -1, 1, 2, 3, -3]); if (v >= lo && v <= hi) s.add(v); }
+  for (let v = lo; s.size < count; v++) s.add(v);
+  return shuffle([...s]);
+}
+const numRocks = vals => vals.map(v => ({ v, kind: 'num' }));
+
+/* ================= MISSIONS ================= */
+function genNum(L) {
+  const [lo, hi] = [[1, 10], [1, 20], [10, 50], [10, 99]][L - 1], t = R(lo, hi);
+  const extra = []; if (t > 9) { const rv = +String(t).split('').reverse().join(''); if (rv !== t && rv >= lo) extra.push(rv); extra.push(t + 10, t - 10); }
+  return {
+    prompt: `Blast ${t}!`, say: `Find number ${t}. Blast it!`,
+    rocks: numRocks(near(t, lo, hi, L <= 2 ? 3 : 4, extra)), ans: t,
+    wrong: v => `That's ${v}. Find ${t}!`, explain: `That's ${t}!`,
+  };
+}
+function genDots(L) {
+  if (L <= 2) {
+    const max = L === 1 ? 5 : 8, n = R(L === 1 ? 1 : 3, max);
+    return {
+      prompt: `Find ${n} ${n === 1 ? 'dot' : 'dots'}!`, say: `Find the rock with ${n} ${n === 1 ? 'dot' : 'dots'}!`,
+      rocks: near(n, 1, max, 3).map(v => ({ v, kind: 'dots' })), ans: n,
+      wrong: v => `That one has ${v} ${v === 1 ? 'dot' : 'dots'}. Find ${n}!`, explain: `That rock has ${n} ${n === 1 ? 'dot' : 'dots'}.`,
+    };
+  }
+  const n = L === 3 ? R(3, 10) : R(8, 20);
+  return {
+    prompt: 'How many dots?', say: 'How many yellow dots? Blast the number!', panel: framesHtml(n),
+    rocks: numRocks(near(n, 1, 20, L === 3 ? 3 : 4)), ans: n,
+    wrong: v => `That's ${v}. Count the dots again!`, explain: `There are ${n} dots.`,
+  };
+}
+function genAdd(L) {
+  let a, b, miss = false;
+  if (L === 1) { a = R(1, 3); b = R(1, Math.min(2, 5 - a)); }
+  else if (L === 2) { a = R(2, 7); b = R(1, 10 - a); }
+  else if (L === 3) { miss = true; const c = R(4, 10); a = R(1, c - 1); b = c - a; }
+  else { a = R(5, 12); b = R(2, 20 - a); }
+  const c = a + b, ans = miss ? b : c;
+  return {
+    prompt: miss ? `${a} + ? = ${c}` : `${a} + ${b} = ?`,
+    say: miss ? `${a} plus what number makes ${c}?` : `What is ${a} plus ${b}?`,
+    panel: L <= 2 ? `${dotsHtml(a)}<span>+</span>${dotsHtml(b)}` : miss ? `${dotsHtml(a)}<span>+</span><span class="qm">?</span><span>=</span>${dotsHtml(c)}` : '',
+    rocks: numRocks(near(ans, 0, 20, L <= 2 ? 3 : 4)), ans,
+    wrong: v => `That's ${v}. Try again!`, explain: `${a} plus ${b} makes ${c}.`,
+  };
+}
+function genSub(L) {
+  let a, b, miss = false;
+  if (L === 1) { a = R(2, 5); b = R(1, a - 1); }
+  else if (L === 2) { a = R(4, 10); b = R(1, a - 1); }
+  else if (L === 3) { miss = true; a = R(4, 10); b = R(1, a - 1); }
+  else { a = R(11, 20); b = R(2, 9); }
+  const c = a - b, ans = miss ? b : c;
+  return {
+    prompt: miss ? `${a} − ? = ${c}` : `${a} − ${b} = ?`,
+    say: miss ? `${a} take away what number leaves ${c}?` : `What is ${a} take away ${b}?`,
+    panel: L <= 2 ? dotsHtml(a, b) : miss ? dotsHtml(a) : '',
+    rocks: numRocks(near(ans, 0, 20, L <= 2 ? 3 : 4)), ans,
+    wrong: v => `That's ${v}. Try again!`, explain: `${a} take away ${b} leaves ${c}.`,
+  };
+}
+function genOrder(L) {
+  let seq, title, say, hide = 0;
+  if (L === 1) { seq = [1, 2, 3, 4, 5]; title = 'Count up!'; say = 'Blast them in order. 1, 2, 3, 4, 5!'; }
+  else if (L === 2 && Math.random() < 0.6) { const s = R(5, 10); seq = [0, 1, 2, 3, 4].map(i => s - i); title = 'Countdown!'; say = `Countdown! Blast them in order, starting with ${s}.`; }
+  else if (L === 2) { const s = R(3, 12); seq = [0, 1, 2, 3, 4].map(i => s + i); title = 'Count up!'; say = `Count up! Blast them in order, starting with ${s}.`; }
+  else if (L === 3) { const s = pick([0, 2, 4, 10]); seq = [0, 1, 2, 3, 4].map(i => s + 2 * i); title = 'Count by 2s!'; say = `Count by twos! Start with ${s}.`; hide = 2; }
+  else { const k = pick([5, 10]); seq = [1, 2, 3, 4, 5].map(i => k * i); title = `Count by ${k}s!`; say = `Count by ${k === 5 ? 'fives' : 'tens'}! Start with ${k}.`; hide = 2; }
+  const q = {
+    order: seq, idx: 0, hide, countdown: title === 'Countdown!',
+    prompt: title, say, rocks: numRocks(shuffle(seq)),
+    wrong: v => `That's ${v}. Find ${q.order[q.idx]} next!`,
+    get explain() { return `Find ${q.order[q.idx]} next.`; },
+    drawPanel() { $('#panel').innerHTML = q.order.map((v, i) => `<span class="slot ${i < q.idx ? 'done' : i === q.idx ? 'next' : ''}">${i < q.idx || i < q.hide || q.hide === 0 ? v : '?'}</span>`).join('') + (q.countdown ? `<span class="slot" style="width:46px;padding:4px">${sym('rocket')}</span>` : ''); },
+  };
+  return q;
+}
+function genBig(L) {
+  const [lo, hi, n] = [[1, 10, 3], [1, 20, 3], [1, 50, 3], [10, 99, 4]][L - 1];
+  const big = L === 1 ? true : Math.random() < 0.5, word = big ? 'biggest' : 'smallest';
+  let vals; do { vals = Array.from({ length: n }, () => R(lo, hi)); } while (new Set(vals).size < n || (L === 1 && Math.max(...vals) - Math.min(...vals) < 3));
+  const ans = big ? Math.max(...vals) : Math.min(...vals);
+  return {
+    prompt: `Blast the ${word.toUpperCase()}!`, say: `Blast the ${word} number!`,
+    rocks: numRocks(vals), ans,
+    wrong: v => `${v} is not the ${word}. Try again!`, explain: `${ans} is the ${word}.`,
+  };
+}
+function genPattern(L) {
+  const unit = L === 1 ? 'AB' : L === 2 ? pick(['AAB', 'ABB']) : L === 3 ? 'ABC' : pick(['AABB', 'ABCD']);
+  const letters = [...new Set(unit)];
+  let pool;
+  if (letters.length <= 2) { const s = pick(['circle', 'square', 'triangle', 'star', 'heart']); pool = shuffle(SAFE).map(c => ({ s, c })); }
+  else { const c = pick(['yellow', 'blue', 'white']); pool = shuffle(['circle', 'square', 'triangle', 'star', 'heart', 'diamond']).map(s => ({ s, c })); }
+  const map = {}; letters.forEach((l, i) => map[l] = pool[i]);
+  const extra = pool[letters.length], shown = Math.max(5, unit.length * 2 + R(0, unit.length - 1));
+  const seq = Array.from({ length: shown + 1 }, (_, i) => map[unit[i % unit.length]]), ans = seq[shown];
+  const opts = shuffle([ans, shuffle(letters.map(l => map[l]).filter(t => t !== ans))[0], extra]);
+  return {
+    prompt: 'What comes next?', say: 'What comes next? Blast it!',
+    panel: seq.slice(0, shown).map(tokSvg).join('') + '<span class="qm">?</span>',
+    rocks: opts.map(t => ({ v: tokKey(t), kind: 'tok', tok: t })), ans: tokKey(ans),
+    wrong: () => 'Not that one. Look at the pattern again!',
+    explain: `${seq.slice(0, unit.length * 2).map(tokName).join(', ')}. Next comes the ${tokName(ans)}!`,
+  };
+}
+function genShape(L) {
+  const cols = shuffle(['blue', 'yellow', 'red', 'green', 'pink', 'orange']);
+  let opts, target, prompt, say, wrong, explain;
+  if (L <= 2) {
+    const pool = L === 1 ? ['circle', 'square', 'triangle'] : ['circle', 'square', 'triangle', 'star', 'heart', 'rectangle', 'diamond', 'oval'];
+    opts = shuffle(pool).slice(0, L === 1 ? 3 : 4); target = opts[0];
+    prompt = `Blast the ${target}!`; say = `Find the ${target}. Blast it!`;
+    wrong = v => `That's a ${v}. Find the ${target}!`; explain = `That's the ${target}!`;
+  } else if (L === 3) {
+    opts = shuffle(['triangle', 'square', 'pentagon', 'hexagon']).slice(0, 3); target = opts[0];
+    const n = SIDES[target];
+    prompt = `Blast the shape with ${n} sides!`; say = `Find the shape with ${n} sides!`;
+    wrong = v => `That's a ${v}. It has ${SIDES[v]} sides.`; explain = `A ${target} has ${n} sides.`;
+  } else {
+    opts = shuffle(['triangle', 'square', 'pentagon', 'hexagon', 'rectangle', 'diamond']).slice(0, 4); target = opts[0];
+    prompt = `Blast the ${target}!`; say = `Find the ${target}!`;
+    wrong = v => `That's a ${v}. Find the ${target}!`; explain = `A ${target} has ${SIDES[target]} sides.`;
+  }
+  return { prompt, say, rocks: shuffle(opts).map((s, i) => ({ v: s, kind: 'tok', tok: { s, c: cols[i] } })), ans: target, wrong, explain };
+}
+
+const MISSIONS = [
+  { id: 'num', name: 'Number Hunt', sub: 'Finding numbers', icon: 'moon', c: '#2b3a7a', gen: genNum, n: 5, planet: ['#c9c9d4', '#9a9aab'] },
+  { id: 'dots', name: 'Crater Count', sub: 'Counting dots', icon: 'mars', c: '#7a2f2a', gen: genDots, n: 5, planet: ['#e0673a', '#b8452a'] },
+  { id: 'add', name: 'Add It Up', sub: 'Adding', icon: 'jupiter', c: '#6b4a2a', gen: genAdd, n: 5, planet: ['#e3b98a', '#b8865a'] },
+  { id: 'sub', name: 'Take Away', sub: 'Taking away', icon: 'saturn', c: '#5e5022', gen: genSub, n: 5, planet: ['#ecd08a', '#c9a85a'], ring: 1 },
+  { id: 'order', name: 'Countdown', sub: 'Counting in order', icon: 'comet', c: '#1f5a6b', gen: genOrder, n: 3, planet: ['#9fe3f0', '#5bb8cc'] },
+  { id: 'big', name: 'Biggest & Smallest', sub: 'Comparing', icon: 'uranus', c: '#1d625a', gen: genBig, n: 5, planet: ['#9be8e0', '#5cc5ba'] },
+  { id: 'pattern', name: 'Pattern Patrol', sub: 'Patterns', icon: 'neptune', c: '#22327a', gen: genPattern, n: 5, planet: ['#4a74e8', '#2f4fc0'] },
+  { id: 'shape', name: 'Shape Blaster', sub: 'Shapes', icon: 'ufo', c: '#4d2a6b', gen: genShape, n: 5, planet: ['#b48be8', '#7f5cc0'] },
+];
+MISSIONS.forEach(m => { const v = +state.levels[m.id]; state.levels[m.id] = v >= 1 && v <= 4 ? v : 1; });
+
+const STOPS = [[0, 'earth', 'Earth'], [10, 'moon', 'the Moon'], [20, 'mars', 'Mars'], [30, 'jupiter', 'Jupiter'], [40, 'saturn', 'Saturn'], [50, 'uranus', 'Uranus'], [60, 'neptune', 'Neptune']];
+const GOAL = 60;
+const FACTS = [
+  ['earth', 'Earth', 'Earth is the only planet we know of with living things on it.'],
+  ['moon', 'The Moon', 'The Moon has no air, so astronauts wear space suits to breathe.'],
+  ['sun', 'The Sun', 'The Sun is a star! It is the closest star to Earth.'],
+  ['rocket', 'Rockets', 'A rocket pushes hot gas down, and that pushes the rocket up.'],
+  ['mars', 'Mars', 'Mars is called the Red Planet because its dirt has rust in it.'],
+  ['astro', 'Astronauts', 'Inside a space station, astronauts float!'],
+  ['jupiter', 'Jupiter', 'Jupiter is the biggest planet. More than a thousand Earths could fit inside it.'],
+  ['saturn', 'Saturn', 'Saturn has rings made of ice and rock.'],
+  ['comet', 'Comets', 'Comets are balls of ice and dust. They grow long tails when they get close to the Sun.'],
+  ['uranus', 'Uranus', 'Uranus spins tipped over on its side.'],
+  ['stars', 'Starry sky', 'On a dark night in the desert, you can see thousands of stars.'],
+  ['neptune', 'Neptune', 'You made it to Neptune! It is the farthest planet from the Sun, and the windiest.'],
+];
+const factCount = s => Math.min(FACTS.length, Math.floor(s / 5));
+
+/* ================= CANVAS GAME ================= */
+const cv = $('#cv'), ctx = cv.getContext('2d');
+let W = 0, H = 0, DPR = 1, hudB = 120, running = false, last = 0, T = 0;
+const rocket = { x: 0, tx: 0, y: 0, launch: 0 };
+let rocks = [], lasers = [], parts = [], stars = [], shake = 0, busy = false, room = 400, queued = null;
+let M = null, Q = null, RD = null; // mission, question, round
+
+function resize() {
+  const r = cv.getBoundingClientRect(); W = r.width; H = r.height; DPR = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  hudB = $('#hud').getBoundingClientRect().bottom;
+  const safe = $('#sb').offsetHeight || 0;
+  rocket.y = H - 62 - safe; if (!rocket.x) rocket.x = rocket.tx = W / 2;
+  rocket.x = Math.min(Math.max(rocket.x, 30), W - 30); rocket.tx = rocket.x;
+  stars = Array.from({ length: Math.round(W * H / 2600) }, () => ({ x: Math.random() * W, y: Math.random() * H, z: pick([1, 1, 1, 2, 2, 3]) }));
+}
+addEventListener('resize', () => { if (running) { resize(); layoutRocks(); } });
+
+function makeRockShape() {
+  const n = 11, pts = [];
+  for (let i = 0; i < n; i++) pts.push([Math.cos(i / n * Math.PI * 2), Math.sin(i / n * Math.PI * 2), rnd(0.84, 1.04)]);
+  const cr = Array.from({ length: 3 }, () => [rnd(-0.45, 0.45), rnd(-0.45, 0.45), rnd(0.1, 0.18)]);
+  return { pts, cr };
+}
+function layoutRocks() {
+  const n = rocks.length; if (!n) return;
+  const cols = W > H * 1.45 || n <= 3 ? n : n === 4 ? 2 : 3, rows = Math.ceil(n / cols), laneW = W / cols;
+  room = Math.max(120, rocket.y - 50 - hudB);
+  const r = Math.max(30, Math.min(70, laneW / 2.35, room / (rows * 3.2)));
+  rocks.forEach((k, i) => {
+    const row = Math.floor(i / cols), inRow = Math.min(cols, n - row * cols), col = i % cols;
+    const lw = W / inRow;
+    k.bx = (col + 0.5) * lw; k.r = r;
+    k.y = hudB + r + 8 + row * (room / rows) + (cols === n ? 0 : rnd(0, r * 0.3));
+    k.x = k.bx; k.home = k.y;
+  });
+}
+function spawnRocks(items, lvl) {
+  rocks = shuffle(items).map(it => ({ ...it, ...makeRockShape(), rot: rnd(0, 6), vr: rnd(-0.35, 0.35), wob: rnd(0, 6.3), alive: true, flash: 0, knock: 0, glow: false, flee: 0, fade: 0 }));
+  layoutRocks();
+  rocks.forEach(k => { k.fade = 0; });
+  rocks.speed = [14, 18, 22, 26][lvl - 1];
+}
+
+function update(dt) {
+  T += dt;
+  for (const s of stars) { s.y += s.z * 14 * dt * (rocket.launch > 0 ? 6 : 1); if (s.y > H) { s.y = -2; s.x = Math.random() * W; } }
+  rocket.x += Math.sign(rocket.tx - rocket.x) * Math.min(Math.abs(rocket.tx - rocket.x), 900 * dt);
+  if (rocket.launch > 0) rocket.launch = Math.max(0, rocket.launch - dt);
+  for (const k of rocks) {
+    k.fade = Math.min(1, k.fade + dt * 2.5);
+    k.rot += k.vr * dt;
+    if (k.flee) { k.y -= 520 * dt; k.fade = Math.max(0, k.fade - dt * 3); continue; }
+    const drift = room > k.r * 4.2 ? rocks.speed * Math.min(1, room / 450) : 0; // short screens: hover in place
+    k.y += (drift - k.knock * 160) * dt;
+    k.knock = Math.max(0, k.knock - dt * 2.2);
+    if (!drift && !k.knock && k.y < k.home) k.y = Math.min(k.home, k.y + 60 * dt); // float back after a knock
+    k.x = k.bx + Math.sin(T * 0.7 + k.wob) * Math.min(10, k.r * 0.18);
+    k.flash = Math.max(0, k.flash - dt * 1.6);
+    const floor = rocket.y - 50, fw = Math.min(70, room * 0.2); // asteroids fade out above the rocket, then loop back to the top
+    k.low = Math.max(0, Math.min(1, (floor - (k.y + k.r)) / fw));
+    if (k.y + k.r > floor) { k.y = hudB + k.r * 0.6; k.fade = 0; k.low = 1; }
+  }
+  rocks = Object.assign(rocks.filter(k => k.alive && !(k.flee && k.fade <= 0)), { speed: rocks.speed });
+  for (const l of lasers) l.t -= dt;
+  lasers = lasers.filter(l => l.t > 0);
+  for (const p of parts) {
+    p.t -= dt;
+    if (p.fly) { p.x += (p.tx - p.x) * Math.min(1, dt * 5); p.y += (p.ty - p.y) * Math.min(1, dt * 5); }
+    else { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.98; p.vy *= 0.98; }
+  }
+  parts = parts.filter(p => p.t > 0);
+  shake = Math.max(0, shake - dt);
+}
+
+function drawRock(k) {
+  ctx.save(); ctx.globalAlpha = k.fade * (k.flee ? 1 : (k.low ?? 1)); ctx.translate(k.x, k.y);
+  if (k.glow) { const g = 1.18 + Math.sin(T * 6) * 0.07; ctx.beginPath(); ctx.arc(0, 0, k.r * g, 0, 7); ctx.lineWidth = 6; ctx.strokeStyle = '#ffd23f'; ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = 18; ctx.stroke(); ctx.shadowBlur = 0; }
+  ctx.save(); ctx.rotate(k.rot); ctx.beginPath();
+  k.pts.forEach(([cx, cy, f], i) => { const x = cx * k.r * f, y = cy * k.r * f; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+  ctx.closePath(); ctx.fillStyle = '#7d7470'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#a69c97'; ctx.stroke();
+  if (k.flash > 0) { ctx.fillStyle = `rgba(255,70,90,${k.flash * 0.7})`; ctx.fill(); }
+  ctx.fillStyle = '#6a625e';
+  if (k.kind !== 'dots') for (const [cx, cy, cr] of k.cr) { ctx.beginPath(); ctx.arc(cx * k.r, cy * k.r, cr * k.r, 0, 7); ctx.fill(); }
+  ctx.restore();
+  // label stays upright
+  if (k.kind === 'num') {
+    const s = String(k.v), fs = k.r * (s.length > 1 ? 0.78 : 0.95);
+    ctx.font = `900 ${fs}px ui-rounded, "SF Pro Rounded", system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round'; ctx.lineWidth = fs * 0.2; ctx.strokeStyle = '#1a1030'; ctx.strokeText(s, 0, fs * 0.06); ctx.fillStyle = '#fff'; ctx.fillText(s, 0, fs * 0.06);
+  } else if (k.kind === 'dots') {
+    const pos = dotPos(k.v), dr = k.r * (k.v <= 6 ? 0.13 : k.v <= 8 ? 0.11 : 0.09);
+    for (const [x, y] of pos) { ctx.beginPath(); ctx.arc(x * k.r, y * k.r, dr, 0, 7); ctx.fillStyle = '#ffd23f'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#1a1030'; ctx.stroke(); }
+  } else if (k.kind === 'tok') {
+    ctx.beginPath(); ctx.arc(0, 0, k.r * 0.74, 0, 7); ctx.fillStyle = 'rgba(20,16,48,.55)'; ctx.fill();
+    shapePath(ctx, k.tok.s, 0, 0, k.r * 0.56); ctx.fillStyle = COL[k.tok.c]; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#0008'; ctx.lineJoin = 'round'; ctx.stroke();
+  }
+  ctx.restore();
+}
+function dotPos(n) {
+  const D = { 1: [[0, 0]], 2: [[-.3, -.3], [.3, .3]], 3: [[-.35, -.35], [0, 0], [.35, .35]], 4: [[-.3, -.3], [.3, -.3], [-.3, .3], [.3, .3]], 5: [[-.35, -.35], [.35, -.35], [0, 0], [-.35, .35], [.35, .35]], 6: [[-.3, -.4], [.3, -.4], [-.3, 0], [.3, 0], [-.3, .4], [.3, .4]] };
+  if (D[n]) return D[n];
+  const cols = n <= 8 ? 4 : 5, gap = cols === 4 ? 0.3 : 0.24, out = [];
+  for (let i = 0; i < n; i++) { const row = i < cols ? 0 : 1, col = i % cols; out.push([(col - (cols - 1) / 2) * gap, row ? 0.22 : -0.22]); }
+  return out;
+}
+function drawRocket() {
+  let { x, y } = rocket;
+  if (rocket.launch > 0) { const p = 1 - rocket.launch / 1.6; y = p < 0.55 ? y - (p / 0.55) ** 2 * (H + 120) : H + 90 - ((p - 0.55) / 0.45) * (H + 90 - rocket.y); }
+  ctx.save();
+  const fl = 16 + Math.random() * 12 + (rocket.launch > 0 ? 30 : 0);
+  ctx.beginPath(); ctx.moveTo(x - 10, y + 28); ctx.lineTo(x + 10, y + 28); ctx.lineTo(x, y + 28 + fl); ctx.closePath(); ctx.fillStyle = '#ff8a2a'; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x - 5, y + 28); ctx.lineTo(x + 5, y + 28); ctx.lineTo(x, y + 28 + fl * 0.6); ctx.closePath(); ctx.fillStyle = '#ffe14d'; ctx.fill();
+  ctx.fillStyle = '#e5386d';
+  ctx.beginPath(); ctx.moveTo(x - 13, y + 4); ctx.lineTo(x - 28, y + 32); ctx.lineTo(x - 13, y + 28); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x + 13, y + 4); ctx.lineTo(x + 28, y + 32); ctx.lineTo(x + 13, y + 28); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x, y - 42); ctx.quadraticCurveTo(x + 22, y - 16, x + 15, y + 30); ctx.lineTo(x - 15, y + 30); ctx.quadraticCurveTo(x - 22, y - 16, x, y - 42); ctx.fillStyle = '#f4f4f8'; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x, y - 42); ctx.quadraticCurveTo(x + 13, y - 31, x + 16, y - 22); ctx.lineTo(x - 16, y - 22); ctx.quadraticCurveTo(x - 13, y - 31, x, y - 42); ctx.fillStyle = '#e5386d'; ctx.fill();
+  ctx.beginPath(); ctx.arc(x, y - 5, 7.5, 0, 7); ctx.fillStyle = '#7fd4ff'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#3a5a8a'; ctx.stroke();
+  ctx.restore();
+}
+function drawStar(x, y, r, c) { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; i ? ctx.lineTo(x + rr * Math.cos(a), y + rr * Math.sin(a)) : ctx.moveTo(x + rr * Math.cos(a), y + rr * Math.sin(a)); } ctx.closePath(); ctx.fillStyle = c; ctx.fill(); }
+function draw() {
+  ctx.save();
+  if (shake > 0) ctx.translate(rnd(-5, 5) * shake * 4, rnd(-5, 5) * shake * 4);
+  ctx.fillStyle = '#0b1033'; ctx.fillRect(-10, -10, W + 20, H + 20);
+  for (const s of stars) { ctx.globalAlpha = 0.35 + s.z * 0.2; ctx.fillStyle = '#fff'; ctx.fillRect(s.x, s.y, s.z * 0.9, s.z * 0.9); }
+  ctx.globalAlpha = 1;
+  if (M) { // the mission's planet, off to one side
+    const pr = Math.min(W, H) * 0.3, px = W - pr * 0.45, py = H * 0.62;
+    ctx.save(); ctx.globalAlpha = 0.3; ctx.beginPath(); ctx.arc(px, py, pr, 0, 7); ctx.fillStyle = M.planet[0]; ctx.fill(); ctx.clip();
+    ctx.fillStyle = M.planet[1]; ctx.fillRect(px - pr, py - pr * 0.35, pr * 2, pr * 0.16); ctx.fillRect(px - pr, py + pr * 0.2, pr * 2, pr * 0.2); ctx.restore();
+    if (M.ring) { ctx.save(); ctx.globalAlpha = 0.3; ctx.beginPath(); ctx.ellipse(px, py, pr * 1.6, pr * 0.35, -0.3, 0, 7); ctx.lineWidth = pr * 0.1; ctx.strokeStyle = M.planet[1]; ctx.stroke(); ctx.restore(); }
+  }
+  for (const k of rocks) drawRock(k);
+  for (const l of lasers) {
+    const tx = l.k ? l.k.x : l.x, ty = l.k ? l.k.y : l.ty;
+    ctx.save(); ctx.globalAlpha = Math.min(1, l.t / 0.12); ctx.lineCap = 'round';
+    ctx.strokeStyle = l.c; ctx.lineWidth = 9; ctx.shadowColor = l.c; ctx.shadowBlur = 16;
+    ctx.beginPath(); ctx.moveTo(l.x, l.y); ctx.lineTo(tx, ty); ctx.stroke();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.shadowBlur = 0; ctx.beginPath(); ctx.moveTo(l.x, l.y); ctx.lineTo(tx, ty); ctx.stroke();
+    ctx.restore();
+  }
+  for (const p of parts) {
+    ctx.globalAlpha = Math.min(1, p.t / 0.3);
+    if (p.star) drawStar(p.x, p.y, p.s, '#ffd23f');
+    else { ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, 7); ctx.fill(); }
+  }
+  ctx.globalAlpha = 1;
+  drawRocket();
+  ctx.restore();
+}
+let loopId = 0;
+function loop(t, id) {
+  if (!running || id !== loopId) return;
+  const dt = Math.min(0.05, (t - last) / 1000 || 0); last = t;
+  update(dt); draw(); requestAnimationFrame(t2 => loop(t2, id));
+}
+function explode(k, good) {
+  const n = good ? 34 : 10;
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, sp = rnd(60, good ? 320 : 140);
+    parts.push({ x: k.x, y: k.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: rnd(0.5, 1.1), s: rnd(2, good ? 7 : 4), c: pick(good ? ['#ffd23f', '#ff8a2a', '#fff', '#7d7470', '#9a908b'] : ['#7d7470', '#fff']) });
+  }
+  if (good) { shake = 0.25; parts.push({ x: k.x, y: k.y, tx: W / 2, ty: hudB * 0.35, fly: 1, star: 1, s: 22, t: 1.1 }); }
+}
+
+/* ---------- tapping ---------- */
+cv.addEventListener('pointerdown', e => {
+  if (!running || !Q) return;
+  actx();
+  const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  let best = null, bd = 1e9;
+  for (const k of rocks) { if (!k.alive || k.flee || k.y < hudB - k.r * 0.4 || k.fade * (k.low ?? 1) < 0.15) continue; const d = Math.hypot(k.x - x, k.y - y); if (d < k.r * 1.2 && d < bd) { bd = d; best = k; } }
+  if (best) { if (busy) queued = best; else shoot(best); }
+  else if (!busy && y > hudB) { rocket.tx = Math.min(Math.max(x, 30), W - 30); later(() => { lasers.push({ x: rocket.x, y: rocket.y - 42, ty: hudB, t: 0.25, c: '#7dffb0' }); pew(); }, 120); }
+});
+function shoot(k) {
+  if (busy || Q.done) return;
+  busy = true; rocket.tx = Math.min(Math.max(k.x, 30), W - 30);
+  const wait = Math.abs(rocket.tx - rocket.x) / 900 * 1000 + 40;
+  later(() => {
+    lasers.push({ x: rocket.x, y: rocket.y - 42, k, t: 0.22, c: '#7dffb0' }); pew();
+    later(() => {
+      busy = false; resolve(k);
+      const q = queued; queued = null;
+      if (q && q.alive && !q.flee && !Q.done && q !== k) shoot(q);
+    }, 140);
+  }, wait);
+}
+function resolve(k) {
+  if (Q.done || !k.alive) return;
+  const target = Q.order ? Q.order[Q.idx] : Q.ans;
+  if (k.v === target) {
+    k.alive = false; explode(k, true); boom(1); ding();
+    if (Q.order) {
+      Q.idx++; Q.drawPanel();
+      if (Q.idx < Q.order.length) { speak(String(k.v)); if (Q.revealed) rocks.forEach(r => r.glow = r.v === Q.order[Q.idx]); return; }
+    }
+    return complete();
+  }
+  k.flash = 1; k.knock = 1; shield(); explode(k, false);
+  if (Q.revealed) { speak(Q.wrong(k.v)); return; }
+  Q.misses++;
+  if (Q.misses >= 2) {
+    Q.revealed = true;
+    rocks.forEach(r => r.glow = r.v === (Q.order ? Q.order[Q.idx] : Q.ans));
+    speak(`${Q.explain} Blast the glowing rock!`);
+  } else speak(Q.wrong(k.v));
+}
+function complete() {
+  Q.done = true;
+  const ok = Q.order ? Q.misses <= 1 : Q.misses === 0;
+  rocks.forEach(r => r.flee = 1);
+  let m = praise() + (Q.order ? '' : ' ' + Q.explain);
+  if (Q.countdown) { m = 'Blast off!'; rocket.launch = 1.6; fanfare(); boom(1.4); }
+  speak(m);
+  later(() => finish(ok), Math.max(talkTime(m), Q.countdown ? 2000 : 0) + 300);
+}
+
+/* ---------- rounds ---------- */
+function drawDots() { $('#dots').innerHTML = Array.from({ length: M.n }, (_, i) => `<i class="${i < RD.i ? (RD.res[i] ? 'star' : 'done') : i === RD.i ? 'cur' : ''}"></i>`).join(''); }
+function startMission(id) {
+  M = MISSIONS.find(m => m.id === id);
+  RD = { i: 0, first: 0, res: [], startStars: state.stars };
+  show('play');
+  rocks = []; lasers = []; parts = []; busy = false; rocket.launch = 0;
+  requestAnimationFrame(() => { resize(); running = true; last = performance.now(); const id = ++loopId; requestAnimationFrame(t => loop(t, id)); nextQ(); });
+}
+function nextQ() {
+  if (RD.i >= M.n) return endRound();
+  epoch++; busy = false; queued = null; drawDots();
+  Q = M.gen(state.levels[M.id]); Q.misses = 0; Q.done = false; Q.revealed = false;
+  $('#prompt').textContent = Q.prompt;
+  if (Q.drawPanel) Q.drawPanel(); else $('#panel').innerHTML = Q.panel || '';
+  hudB = $('#hud').getBoundingClientRect().bottom;
+  spawnRocks(Q.rocks, state.levels[M.id]);
+  speak(Q.say);
+}
+function finish(ok) {
+  RD.res[RD.i] = ok;
+  if (ok) { RD.first++; state.stars++; save(); }
+  RD.i++; nextQ();
+}
+function endRound() {
+  const f = RD.first, n = M.n;
+  let lv = state.levels[M.id], msg = '';
+  const up = n === 3 ? f >= 3 : f >= 4, down = n === 3 ? f <= 1 : f <= 2;
+  if (up && lv < 4) { lv++; msg = 'Level up!'; } else if (up) msg = 'Top level!'; else if (down && lv > 1) lv--;
+  state.levels[M.id] = lv; save();
+  const before = factCount(RD.startStars), after = factCount(state.stars), st = after > before ? FACTS[after - 1] : null;
+  const arrived = RD.startStars < GOAL && state.stars >= GOAL;
+  openModal(`<h2>Mission complete!</h2>
+    <div class="endstars">${Array.from({ length: n }, (_, i) => `<span class="${RD.res[i] ? '' : 'off'}">${sym('star')}</span>`).join('')}</div>
+    <p><b>${f} ${f === 1 ? 'star' : 'stars'}${msg ? ' · ' + msg : ''}</b></p>
+    ${st ? `<div class="newstk">${sym(st[0])}<div><b>New space fact: ${st[1]}</b>${st[2]}</div></div>` : ''}
+    <div class="row"><button class="btn main" data-act="again">Play again</button><button class="btn" data-act="home"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#i-home"/></svg>Home</button></div>`);
+  fanfare();
+  speak(`Mission complete! You got ${f} ${f === 1 ? 'star' : 'stars'}! ${msg} ${arrived ? `Hooray, ${who()}! We made it to Neptune!` : ''} ${st ? 'New space fact! ' + st[2] : ''}`);
+}
+
+/* ================= SCREENS ================= */
+let shipP = null;
+function renderHome() {
+  $('#title').textContent = `${who()}'s Space Mission`;
+  const p = Math.min(state.stars / GOAL, 1), nextStop = STOPS.find(s => s[0] > state.stars);
+  $('#hello').textContent = nextStop ? `Next stop: ${nextStop[2]}. ${nextStop[0] - state.stars} more ${nextStop[0] - state.stars === 1 ? 'star' : 'stars'}!` : 'You made it to Neptune! Keep blasting for more stars.';
+  $('#starN').textContent = state.stars;
+  const pos = f => `calc(24px + (100% - 48px) * ${f})`;
+  $('#journey').innerHTML = `<div class="track"></div>${STOPS.map(([at, id]) => `<div class="stop ${state.stars >= at ? '' : 'off'}" style="left:${pos(at / GOAL)}">${sym(id)}</div>`).join('')}<div class="ship" style="left:${pos(shipP ?? p)}">${sym('rocket')}</div>`;
+  if (shipP !== null && shipP !== p) { const s = $('#journey .ship'); s.getBoundingClientRect(); requestAnimationFrame(() => { s.style.left = pos(p); }); }
+  shipP = p;
+  $('#games').innerHTML = MISSIONS.map(m => `<button class="tile" style="--c:${m.c}" data-m="${m.id}">${sym(m.icon)}<span>${m.name}</span><small>${m.sub}</small><span class="lv">${[1, 2, 3, 4].map(i => `<i class="${i <= state.levels[m.id] ? 'on' : ''}"></i>`).join('')}</span></button>`).join('');
+}
+function show(id) {
+  epoch++;
+  try { if (hasTTS) speechSynthesis.cancel(); } catch (e) {}
+  if (id !== 'play') { running = false; Q = null; }
+  $('#home').hidden = id !== 'home'; $('#play').hidden = id !== 'play';
+  if (id === 'home') renderHome();
+  window.scrollTo(0, 0);
+}
+function sky() {
+  $('#sky').innerHTML = Array.from({ length: 70 }, () => { const s = pick([1, 1, 2, 2, 3]); return `<i style="left:${Math.random() * 100}%;top:${Math.random() * 100}%;width:${s}px;height:${s}px;opacity:${rnd(0.4, 1).toFixed(2)}"></i>`; }).join('');
+}
+
+/* ---------- modals ---------- */
+function openModal(html) { $('#sheet').innerHTML = html; $('#modal').hidden = false; }
+function closeModal() { $('#modal').hidden = true; }
+function openFacts() {
+  const have = factCount(state.stars);
+  openModal(`<h2>Space facts</h2><p>You get a new space fact every 5 stars.</p>
+    <div class="stk">${FACTS.map((s, i) => `<button class="${i < have ? '' : 'locked'}" data-s="${i}">${sym(s[0])}${i < have ? esc(s[1]) : `${(i + 1) * 5} stars`}</button>`).join('')}</div>
+    <p id="fact">${have ? 'Tap a fact to hear it.' : 'Play a mission to earn your first space fact!'}</p>
+    <div class="row"><button class="btn main" data-act="close">Done</button></div>`);
+}
+function openGrown() {
+  openModal(`<h2>Grown-ups</h2>
+    <div class="set">
+      <label>Player name <input type="text" id="nameIn" maxlength="16" value="${esc(state.name)}" autocomplete="off"></label>
+      <label>Read questions aloud <input type="checkbox" id="voiceIn" ${state.voice ? 'checked' : ''}></label>
+      <label>Sound effects <input type="checkbox" id="soundIn" ${state.sound ? 'checked' : ''}></label>
+      <b>Levels (they also change by themselves)</b>
+      ${MISSIONS.map(m => `<div class="lvrow"><span>${m.name}</span><div><button data-lv="${m.id}" data-d="-1" aria-label="Easier">−</button><b>${state.levels[m.id]}</b><button data-lv="${m.id}" data-d="1" aria-label="Harder">+</button></div></div>`).join('')}
+      <div class="note">Tap an asteroid and the rocket blasts it. Asteroids loop back to the top, so nothing is ever missed. 4 right out of 5 moves a mission up a level; 2 or fewer moves it down. Stars count only when the first blast is right (Countdown allows one slip). After two misses, the right asteroid glows.<br><br>
+      To play with no signal: open this page in Safari, tap Share, then <b>Add to Home Screen</b>. Open it once from the new icon while you still have signal. After that it works offline. Progress is saved on each device separately.<br><br>No sound? Turn off the silent switch and turn up the volume.</div>
+      <button class="btn" data-act="reset" style="justify-content:center">Erase stars and levels…</button>
+    </div>
+    <div class="row"><button class="btn main" data-act="saveset">Done</button></div>`);
+}
+function openName() {
+  openModal(`<h2>Who's flying?</h2><p>Type the astronaut's name. You can change it later under Grown-ups.</p>
+    <div class="set"><input type="text" id="nameIn" maxlength="16" placeholder="Name" autocomplete="off" style="width:100%"></div>
+    <div class="row"><button class="btn main" data-act="setname">Blast off!</button></div>`);
+}
+function openErase() {
+  openModal(`<h2>Erase everything?</h2><p>This removes all ${state.stars} stars, the space facts and the levels on this device.</p>
+    <div class="row"><button class="btn main" data-act="keep">Keep my stars</button></div>
+    <div class="row"><button class="link" data-act="erase">Yes, erase it all</button></div>`);
+}
+
+/* ---------- events ---------- */
+$('#games').addEventListener('click', e => { const b = e.target.closest('.tile'); if (!b) return; actx(); startMission(b.dataset.m); });
+$('#homeBtn').onclick = () => { if (!Q || RD.i >= M.n) return show('home'); openModal(`<h2>Leave the mission?</h2><div class="row"><button class="btn main" data-act="close">Keep playing</button></div><div class="row"><button class="link" data-act="home">Go home</button></div>`); };
+$('#sayBtn').onclick = () => { if (Q) speak(Q.say); };
+$('#stkBtn').onclick = () => { actx(); openFacts(); };
+{
+  let hold = null; const g = $('#grownBtn'), stop = () => { clearTimeout(hold); hold = null; };
+  g.addEventListener('pointerdown', () => { stop(); hold = setTimeout(() => { stop(); openGrown(); }, 1500); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => g.addEventListener(ev, stop));
+  g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') openGrown(); });
+  g.addEventListener('contextmenu', e => e.preventDefault());
+}
+$('#sheet').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const act = b.dataset.act;
+  if (b.dataset.s !== undefined) {
+    const i = +b.dataset.s;
+    if (i < factCount(state.stars)) { $('#fact').textContent = FACTS[i][2]; speak(FACTS[i][2]); }
+    else $('#fact').textContent = `Earn ${(i + 1) * 5} stars to unlock this fact.`;
+    return;
+  }
+  if (b.dataset.lv) { const id = b.dataset.lv; state.levels[id] = Math.max(1, Math.min(4, state.levels[id] + +b.dataset.d)); b.parentNode.querySelector('b').textContent = state.levels[id]; save(); return; }
+  if (act === 'close' || act === 'keep') closeModal();
+  else if (act === 'again') { closeModal(); startMission(M.id); }
+  else if (act === 'home') { closeModal(); show('home'); }
+  else if (act === 'setname') {
+    const v = $('#nameIn').value.trim(); if (!v) { $('#nameIn').focus(); return; }
+    state.name = v; save(); closeModal(); renderHome(); actx();
+    speak(`Hi ${v}! Welcome aboard! Blast asteroids to earn stars and fly all the way to Neptune.`);
+  }
+  else if (act === 'saveset') { state.name = $('#nameIn').value.trim() || state.name; state.voice = $('#voiceIn').checked; state.sound = $('#soundIn').checked; save(); closeModal(); renderHome(); }
+  else if (act === 'reset') { state.name = $('#nameIn').value.trim() || state.name; state.voice = $('#voiceIn').checked; state.sound = $('#soundIn').checked; save(); openErase(); }
+  else if (act === 'erase') { state.stars = 0; shipP = null; MISSIONS.forEach(m => state.levels[m.id] = 1); save(); closeModal(); renderHome(); }
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden) { try { speechSynthesis.cancel(); } catch (e) {} } else if (running) last = performance.now(); });
+
+sky(); renderHome();
+if (!state.name) openName();
+if (/[?&]test\b/.test(location.search)) window.__T = { get rocks() { return rocks; }, get Q() { return Q; }, get rocket() { return rocket; }, shoot, hudB: () => hudB };
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
